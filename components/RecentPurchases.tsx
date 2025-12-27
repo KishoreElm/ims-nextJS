@@ -1,5 +1,8 @@
 "use client";
 
+import EditPurchaseForm from "@/app/admin/purchases/[id]/edit/EditPurchaseForm";
+// import EditPurchaseForm from "@/app/admin/purchases/{id}/edit/EditPurchaseForm";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 type Purchase = {
@@ -34,6 +37,8 @@ export default function RecentPurchases() {
   // Editing
   const [editing, setEditing] = useState<Purchase | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const router = useRouter();
 
   // Fetch Purchases + Vendors
   useEffect(() => {
@@ -72,7 +77,9 @@ export default function RecentPurchases() {
       params.set("sortField", sortField);
       params.set("sortOrder", sortOrder);
 
-      const res = await fetch(`/api/admin/recent-purchases?${params.toString()}`);
+      const res = await fetch(
+        `/api/admin/recent-purchases?${params.toString()}`
+      );
       const data = await res.json();
 
       setPurchases(data.data || []);
@@ -94,16 +101,17 @@ export default function RecentPurchases() {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(p),
       });
 
       const updated = await res.json();
 
-      setPurchases(prev => prev.map(x => (x.id === updated.id ? updated : x)));
+      setPurchases((prev) =>
+        prev.map((x) => (x.id === updated.id ? updated : x))
+      );
       setEditing(null);
-
     } catch (err) {
       console.error("Edit Save Error:", err);
       alert("Failed to save changes");
@@ -118,7 +126,6 @@ export default function RecentPurchases() {
 
       {/* Filters */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-
         {/* Vendor Search */}
         <div>
           <label className="text-sm">Vendor</label>
@@ -129,7 +136,9 @@ export default function RecentPurchases() {
           >
             <option value="">All Vendors</option>
             {vendors.map((v) => (
-              <option key={v} value={v}>{v}</option>
+              <option key={v} value={v}>
+                {v}
+              </option>
             ))}
           </select>
         </div>
@@ -157,7 +166,10 @@ export default function RecentPurchases() {
         </div>
 
         <button
-          onClick={() => { setPage(1); fetchPurchases(); }}
+          onClick={() => {
+            setPage(1);
+            fetchPurchases();
+          }}
           className="mt-6 bg-blue-600 text-white rounded p-2"
         >
           Apply
@@ -207,14 +219,22 @@ export default function RecentPurchases() {
                 <tr key={p.id}>
                   <td className="px-6 py-4">{p.vendor}</td>
                   <td className="px-6 py-4">{p.billNumber}</td>
-                  <td className="px-6 py-4">{p.quantity} {p.unitType}</td>
+                  <td className="px-6 py-4">
+                    {p.quantity} {p.unitType}
+                  </td>
                   <td className="px-6 py-4">₹{p.amount}</td>
-                  <td className="px-6 py-4">{new Date(p.date).toLocaleDateString()}</td>
+                  <td className="px-6 py-4">
+                    {new Date(p.date).toLocaleDateString()}
+                  </td>
 
                   <td className="px-6 py-4">
                     <button
                       className="text-blue-600 underline"
-                      onClick={() => setEditing(p)}
+                      // onClick={() => setEditing(p)}
+                      onClick={() =>
+                        // router.push(`/admin/purchases/edit/${p.id}`)
+                        router.push(`/admin/purchases/${p.id}/edit`)
+                      }
                     >
                       Edit
                     </button>
@@ -224,7 +244,10 @@ export default function RecentPurchases() {
 
               {purchases.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-6 py-4 text-center text-gray-400">
+                  <td
+                    colSpan={6}
+                    className="px-6 py-4 text-center text-gray-400"
+                  >
                     No Purchases Found
                   </td>
                 </tr>
@@ -244,7 +267,9 @@ export default function RecentPurchases() {
           Prev
         </button>
 
-        <span>Page {page} / {totalPages}</span>
+        <span>
+          Page {page} / {totalPages}
+        </span>
 
         <button
           disabled={page === totalPages}
@@ -255,106 +280,7 @@ export default function RecentPurchases() {
         </button>
       </div>
 
-      {/* Edit Modal */}
-      {editing && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center">
-          <div className="bg-white p-6 rounded shadow-lg w-full max-w-md">
-            <h3 className="text-lg font-semibold mb-4">Edit Purchase</h3>
 
-            <div className="space-y-3">
-
-              <div>
-                <label>Vendor</label>
-                <input
-                  className="w-full p-2 border rounded"
-                  value={editing.vendor}
-                  onChange={(e) =>
-                    setEditing({ ...editing, vendor: e.target.value })
-                  }
-                />
-              </div>
-
-              <div>
-                <label>Bill Number</label>
-                <input
-                  className="w-full p-2 border rounded"
-                  value={editing.billNumber ?? ""}
-                  onChange={(e) =>
-                    setEditing({ ...editing, billNumber: e.target.value })
-                  }
-                />
-              </div>
-
-              <div>
-                <label>Quantity</label>
-                <input
-                  className="w-full p-2 border rounded"
-                  type="number"
-                  value={editing.quantity}
-                  onChange={(e) =>
-                    setEditing({ ...editing, quantity: Number(e.target.value) })
-                  }
-                />
-              </div>
-
-              <div>
-                <label>Unit Type</label>
-                <input
-                  className="w-full p-2 border rounded"
-                  value={editing.unitType}
-                  onChange={(e) =>
-                    setEditing({ ...editing, unitType: e.target.value })
-                  }
-                />
-              </div>
-
-              <div>
-                <label>Amount</label>
-                <input
-                  className="w-full p-2 border rounded"
-                  type="number"
-                  value={editing.amount}
-                  onChange={(e) =>
-                    setEditing({ ...editing, amount: Number(e.target.value) })
-                  }
-                />
-              </div>
-
-              <div>
-                <label>Date</label>
-                <input
-                  type="date"
-                  className="w-full p-2 border rounded"
-                  value={editing.date.slice(0, 10)}
-                  onChange={(e) =>
-                    setEditing({
-                      ...editing,
-                      date: new Date(e.target.value).toISOString(),
-                    })
-                  }
-                />
-              </div>
-
-              <div className="flex justify-end gap-3 pt-4">
-                <button
-                  onClick={() => setEditing(null)}
-                  className="px-4 py-2 border rounded"
-                >
-                  Cancel
-                </button>
-
-                <button
-                  disabled={saving}
-                  onClick={() => editing && submitEdit(editing)}
-                  className="px-4 py-2 bg-blue-600 text-white rounded"
-                >
-                  {saving ? "Saving..." : "Save"}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
